@@ -1,0 +1,866 @@
+<title>Recibo Claro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: cabecera con pestañas; cada pestaña = columna de datos (izq) + resultados (der), una columna en celular */
+:root{
+  --bg:#F4F6F2; --surface:#FFFFFF; --line:#DCE2DA; --fg:#17201B; --muted:#5B6760;
+  --sun:#E8930C; --sun-ink:#9A5A00; --sun-soft:#FDF0D9;
+  --good:#1D7F4E; --good-soft:#E1F3E8; --warn:#A86200; --warn-soft:#FFF1D6; --bad:#B8381F; --bad-soft:#FBE4DE;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1411; --surface:#171E1A; --line:#2A342E; --fg:#E7EDE9; --muted:#9AA79F;
+  --sun:#F2A93B; --sun-ink:#F5BC62; --sun-soft:#2E2416;
+  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1411; --surface:#171E1A; --line:#2A342E; --fg:#E7EDE9; --muted:#9AA79F;
+  --sun:#F2A93B; --sun-ink:#F5BC62; --sun-soft:#2E2416;
+  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{padding-block:28px 8px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-.02em;text-wrap:balance}
+.lead{color:var(--muted);margin:6px 0 0;max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs a{padding:12px 14px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a[aria-current="page"]{color:var(--fg);border-color:var(--sun)}
+.tabs a:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+main{padding-block:24px 48px}
+section[data-view]{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){section[data-view]{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.results{display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-family:var(--display);font-weight:600;font-size:21px;margin:0;letter-spacing:-.01em}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;font-weight:600}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--muted)}
+input,select{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:600;border-radius:6px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+button.primary{background:var(--sun);border-color:var(--sun);color:#1B1300}
+button.ghost{background:transparent}
+.verdict{border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line)}
+.verdict.good{background:var(--good-soft);border-color:transparent}
+.verdict.warn{background:var(--warn-soft);border-color:transparent}
+.verdict.bad{background:var(--bad-soft);border-color:transparent}
+.pill{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em}
+.good .pill{background:var(--good);color:var(--surface)} .warn .pill{background:var(--warn);color:var(--surface)} .bad .pill{background:var(--bad);color:var(--surface)}
+.verdict strong.big{font-family:var(--display);font-size:clamp(22px,3.4vw,30px);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.verdict p{margin:0;max-width:65ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stat{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat b{font-family:var(--mono);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+/* gráfica de bimestres */
+.chart{position:relative;height:190px;display:flex;align-items:flex-end;gap:10px;padding:0 4px 26px;border-bottom:1px solid var(--line)}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bar i{display:block;width:100%;max-width:56px;border-radius:4px 4px 0 0;background:var(--sun)}
+.bar i.over{background:var(--bad)}
+.bar em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:3px}
+.bar small{position:absolute;bottom:-22px;font-size:11.5px;color:var(--muted)}
+.limit{position:absolute;left:0;right:0;border-top:2px dashed var(--bad);pointer-events:none}
+.limit span{position:absolute;right:0;top:-20px;font-size:11.5px;color:var(--bad);font-weight:600;background:var(--surface);padding:0 4px}
+/* aparatos */
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input,td select{padding:6px 8px;font-size:14px}
+td.r,th.r{text-align:right}
+.x{border:none;background:none;color:var(--muted);font-size:18px;padding:2px 8px}
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hb{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px}
+.hb .track{height:14px;background:var(--bg);border-radius:3px;overflow:hidden}
+.hb .fill{height:100%;background:var(--sun);border-radius:3px}
+.hb .fill.top{background:var(--bad)}
+.hb .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ul.tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.contact{font-size:14px;color:var(--muted)}
+.contact b{color:var(--fg)}
+.foot{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-block:16px 32px}
+.sep{height:1px;background:var(--line);margin:2px 0}
+/* cotización: hoja tipo documento, siempre clara para que se vea como papel */
+.quote{background:#FFFFFF;color:#17201B;border:1px solid var(--line);border-radius:6px;padding:clamp(18px,4vw,40px);display:flex;flex-direction:column;gap:20px;min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.quote .qhead{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:3px solid #E8930C;padding-bottom:16px}
+.quote .qbiz{display:flex;gap:14px;align-items:center;min-width:0}
+.quote .qbiz img{max-height:64px;max-width:140px;object-fit:contain}
+.quote .qbiz b{font-family:var(--display);font-size:22px;display:block;line-height:1.15}
+.quote .qmeta{text-align:right;font-size:13px;color:#5B6760}
+.quote .qmeta b{display:block;font-family:var(--display);font-size:20px;color:#17201B;letter-spacing:.04em}
+.quote h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#9A5A00}
+.quote .qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.quote p{margin:0}
+.quote .muted{color:#5B6760;font-size:13px}
+.quote table th{color:#5B6760;border-color:#DCE2DA}
+.quote table td{border-color:#DCE2DA;padding:9px 6px}
+.quote .tot td{border:none;padding:4px 6px}
+.quote .tot tr.grand td{font-family:var(--display);font-size:20px;font-weight:800;border-top:2px solid #17201B;padding-top:8px}
+.quote .qsave{background:#E1F3E8;border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.quote .qsave span{font-size:12px;color:#3D5446;display:block}
+.quote .qsave b{font-family:var(--mono);font-size:17px;font-weight:500}
+.quote ul{margin:0;padding-left:18px;font-size:13px;color:#3B4640;display:flex;flex-direction:column;gap:3px}
+.quote .firma{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:24px}
+.quote .firma div{border-top:1px solid #17201B;padding-top:6px;font-size:12.5px;text-align:center;color:#5B6760}
+.logoBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logoBox img{max-height:44px;max-width:120px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px}
+@media print{
+  body{background:#fff}
+  body *{visibility:hidden}
+  #quoteDoc,#quoteDoc *{visibility:visible}
+  #quoteDoc{position:absolute;left:0;top:0;width:100%;border:none;box-shadow:none;padding:0}
+}
+/* clientes */
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.pipe button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:8px}
+.pipe button[aria-pressed="true"]{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
+.pipe button span{font-size:12px;color:var(--muted);font-weight:500}
+.pipe button b{font-family:var(--mono);font-size:20px;font-weight:500}
+.clist{display:flex;flex-direction:column;gap:10px}
+.cl{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--st,var(--line));border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:start}
+.cl .who b{font-size:16px}
+.cl .who p{margin:2px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.cl .fig{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cl .fig small{display:block;font-family:var(--body);font-size:12px;color:var(--muted)}
+.cl .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl .acts select{width:auto;padding:6px 8px;font-size:14px}
+.cl .acts button{padding:6px 12px;font-size:14px}
+.cl button.danger{color:var(--bad);border-color:var(--bad)}
+.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+.notice{font-size:13px;color:var(--muted);background:var(--sun-soft);border-radius:8px;padding:10px 12px;margin:0}
+@media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:no-preference){.bar i,.hb .fill{transition:height .25s ease,width .25s ease}}
+</style>
+
+<header class="wrap">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></svg>
+    <h1>Recibo Claro</h1>
+  </div>
+  <p class="lead">Mete los datos de tu recibo de luz y te decimos si estás pagando tarifa DAC, qué aparato te está saliendo caro y cuánto ahorrarías con paneles solares.</p>
+</header>
+
+<nav aria-label="Secciones"><div class="wrap tabs" id="tabs">
+  <a href="#recibo">1 · Mi recibo</a>
+  <a href="#aparatos">2 · Mis aparatos</a>
+  <a href="#paneles">3 · Paneles solares</a>
+  <a href="#credito">4 · Financiamiento</a>
+  <a href="#cotizacion">5 · Cotización</a>
+  <a href="#clientes">Clientes</a>
+  <a href="#instalador">Instalador</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 1 RECIBO -->
+<section data-view="recibo">
+  <form class="panel" onsubmit="return false">
+    <h2>Datos de tu recibo</h2>
+    <div class="row2">
+      <label>Tarifa (viene en el recibo)
+        <select id="tarifa">
+          <option value="1">1</option><option value="1A">1A</option><option value="1B">1B</option>
+          <option value="1C">1C</option><option value="1D">1D</option><option value="1E">1E</option><option value="1F">1F</option>
+          <option value="DAC">DAC</option>
+        </select>
+      </label>
+      <label>Ciudad
+        <select id="ciudad"></select>
+      </label>
+    </div>
+    <h3>Consumo de los últimos 6 bimestres (kWh)</h3>
+    <p class="hint">Está en la tabla de "consumo histórico" de tu recibo. Pon el más viejo primero.</p>
+    <div class="row3" id="hist"></div>
+    <label>Lo que pagaste el último bimestre (opcional)
+      <input id="pago" type="number" min="0" step="1" inputmode="numeric" placeholder="$">
+    </label>
+    <p class="hint">Datos de ejemplo cargados. Cámbialos por los tuyos.</p>
+  </form>
+  <div class="results" id="outRecibo"></div>
+</section>
+
+<!-- 2 APARATOS -->
+<section data-view="aparatos" hidden>
+  <div class="panel">
+    <h2>¿Qué tienes conectado?</h2>
+    <p class="hint">Agrega tus aparatos y cuántas horas al día los usas. Para el refri pon las horas que trabaja el motor (unas 8 a 12).</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Aparato</th><th class="r">Watts</th><th class="r">Cant.</th><th class="r">h/día</th><th></th></tr></thead>
+        <tbody id="apRows"></tbody>
+      </table>
+    </div>
+    <div class="row2">
+      <select id="apNuevo" aria-label="Aparato para agregar"></select>
+      <button type="button" class="primary" id="apAdd">Agregar</button>
+    </div>
+  </div>
+  <div class="results" id="outAparatos"></div>
+</section>
+
+<!-- 3 PANELES -->
+<section data-view="paneles" hidden>
+  <div class="panel">
+    <h2>Tu sistema solar</h2>
+    <p class="hint">Calculado con tu consumo promedio y el sol de tu ciudad. Puedes mover el número de paneles.</p>
+    <label>Número de paneles
+      <input id="nPaneles" type="number" min="1" max="80" step="1">
+    </label>
+    <button type="button" class="ghost" id="usarRec">Usar los recomendados</button>
+    <div class="sep"></div>
+    <p class="contact" id="contacto"></p>
+  </div>
+  <div class="results" id="outPaneles"></div>
+</section>
+
+<!-- 4 CREDITO -->
+<section data-view="credito" hidden>
+  <div class="panel">
+    <h2>Pagarlo a meses</h2>
+    <label>Enganche (%)
+      <input id="enganche" type="number" min="0" max="100" step="5" value="20">
+    </label>
+    <label>Plazo
+      <select id="plazo">
+        <option value="12">12 meses</option><option value="24">24 meses</option><option value="36" selected>36 meses</option>
+        <option value="48">48 meses</option><option value="60">60 meses</option>
+      </select>
+    </label>
+    <label>Tasa de interés anual (%)
+      <input id="tasa" type="number" min="0" max="80" step="0.5" value="18">
+    </label>
+    <p class="hint">Pregunta la tasa real a tu banco o financiera. Las tarjetas de crédito suelen cobrar más de 40%.</p>
+  </div>
+  <div class="results" id="outCredito"></div>
+</section>
+
+<!-- 5 COTIZACION -->
+<section data-view="cotizacion" hidden>
+  <form class="panel" onsubmit="return false">
+    <h2>Datos del cliente</h2>
+    <label>Nombre del cliente <input id="q_cliente" type="text" placeholder="Ej. María López"></label>
+    <label>Teléfono <input id="q_tel" type="text" inputmode="tel"></label>
+    <label>Domicilio de la instalación <input id="q_dir" type="text" placeholder="Calle, número, colonia"></label>
+    <label>Descuento ($) <input id="q_desc" type="number" min="0" step="100" value="0"></label>
+    <label>Notas para el cliente <input id="q_notas" type="text" placeholder="Ej. Incluye limpieza de paneles el primer año"></label>
+    <p class="hint">El número de paneles y el ahorro vienen de las pestañas anteriores. Logo, marcas y garantías se cambian en la pestaña Instalador.</p>
+    <div class="sep"></div>
+    <button type="button" class="primary" id="q_save">Guardar en mis clientes</button>
+    <button type="button" id="q_copy">Copiar cotización como texto</button>
+    <span class="hint" id="q_msg" aria-live="polite"></span>
+    <p class="hint">Para sacarla en PDF, abre el archivo <b>index.html</b> en Chrome o Edge desde tu computadora, entra a esta pestaña y presiona <b>Ctrl + P</b> y luego "Guardar como PDF". Solo se imprime la hoja.</p>
+  </form>
+  <div class="results"><div class="quote" id="quoteDoc"></div></div>
+</section>
+
+<!-- CLIENTES -->
+<section data-view="clientes" hidden>
+  <div class="panel">
+    <h2>Mis clientes</h2>
+    <p class="hint">Para agregar un cliente, llena sus datos en las pestañas 1 a 5 y en Cotización presiona "Guardar en mis clientes".</p>
+    <label>Buscar <input id="cl_q" type="search" placeholder="Nombre, teléfono o colonia"></label>
+    <label>Ordenar
+      <select id="cl_sort"><option value="fecha">Más recientes</option><option value="total">Cotización más alta</option><option value="dac">Primero los que están en DAC</option></select>
+    </label>
+    <p class="notice" id="cl_mode">Conectando…</p>
+  </div>
+  <div class="results">
+    <div class="pipe" id="cl_pipe"></div>
+    <div class="stats" id="cl_stats"></div>
+    <div class="clist" id="cl_list"></div>
+  </div>
+</section>
+
+<!-- INSTALADOR -->
+<section data-view="instalador" hidden>
+  <form class="panel" id="cfgForm" onsubmit="return false">
+    <h2>Configuración del instalador</h2>
+    <p class="hint">Estos precios se usan en todas las cuentas. Se guardan en este navegador.</p>
+    <h3>Tus datos</h3>
+    <label>Nombre o negocio <input id="c_nombre" type="text" placeholder="Ej. Instalaciones Solares Pérez"></label>
+    <label>Teléfono / WhatsApp <input id="c_tel" type="text" inputmode="tel" placeholder="443 000 0000"></label>
+    <label>Logo (sale en la cotización)
+      <input id="c_logo" type="file" accept="image/*">
+    </label>
+    <div class="logoBox" id="logoBox"></div>
+    <h3>Tu sistema</h3>
+    <div class="row2">
+      <label>Marca del panel <input id="c_marcaPanel" type="text" placeholder="Ej. Canadian Solar"></label>
+      <label>Marca del inversor <input id="c_marcaInv" type="text" placeholder="Ej. Enphase"></label>
+    </div>
+    <div class="row2">
+      <label>Potencia del panel (W) <input id="c_panelW" type="number" min="100" step="5"></label>
+      <label>Precio por panel instalado ($) <input id="c_precioPanel" type="number" min="0" step="100"></label>
+    </div>
+    <label>Costo fijo por obra ($) <input id="c_costoFijo" type="number" min="0" step="100"></label>
+    <p class="hint">El precio por panel debe incluir inversor o microinversor, estructura y mano de obra. El costo fijo cubre el trámite de interconexión, el medidor y el cableado.</p>
+    <div class="row2">
+      <label>Eficiencia real del sistema (%) <input id="c_pr" type="number" min="50" max="95" step="1"></label>
+      <label>m² por panel <input id="c_area" type="number" min="1" step="0.1"></label>
+    </div>
+    <h3>Precios de CFE (por kWh, sin IVA)</h3>
+    <div class="row3">
+      <label>Básico <input id="c_b" type="number" step="0.001"></label>
+      <label>Intermedio <input id="c_i" type="number" step="0.001"></label>
+      <label>Excedente <input id="c_e" type="number" step="0.001"></label>
+    </div>
+    <div class="row3">
+      <label>DAC kWh <input id="c_dacE" type="number" step="0.001"></label>
+      <label>DAC fijo/mes <input id="c_dacF" type="number" step="1"></label>
+      <label>IVA % <input id="c_iva" type="number" step="1"></label>
+    </div>
+    <div class="row2">
+      <label>Aumento anual luz % <input id="c_aumento" type="number" step="0.5"></label>
+      <label>Pérdida anual panel % <input id="c_degr" type="number" step="0.1"></label>
+    </div>
+    <h3>Cotización</h3>
+    <div class="row2">
+      <label>Vigencia (días) <input id="c_vigencia" type="number" min="1" step="1"></label>
+      <label>Garantía de instalación (años) <input id="c_garObra" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row2">
+      <label>Garantía del panel (años) <input id="c_garPanel" type="number" min="0" step="1"></label>
+      <label>Garantía del inversor (años) <input id="c_garInv" type="number" min="0" step="1"></label>
+    </div>
+    <label>Anticipo para iniciar (%) <input id="c_anticipo" type="number" min="0" max="100" step="5"></label>
+    <p class="hint">Los precios por panel y costo fijo se toman como precios con IVA incluido. En la cotización se desglosa el IVA.</p>
+    <p class="hint">Los precios de CFE cambian cada mes. Revisa los vigentes en la página de tarifas de CFE y actualízalos aquí.</p>
+    <div class="row2">
+      <button type="button" class="ghost" id="cfgReset">Restaurar valores</button>
+      <span class="hint" id="cfgMsg" aria-live="polite"></span>
+    </div>
+  </form>
+  <div class="results">
+    <div class="card">
+      <h2>Cómo se calcula</h2>
+      <ul class="tips">
+        <li><b>DAC:</b> CFE te pasa a tarifa DAC cuando tu promedio mensual de los últimos 12 meses rebasa el límite de tu tarifa (250 kWh al mes en tarifa 1). Para salir, el promedio tiene que volver a bajar del límite.</li>
+        <li><b>Tarifa 1 por bimestre:</b> los primeros 150 kWh se cobran a precio básico, los siguientes 130 a intermedio y el resto a excedente. Las tarifas 1A a 1F tienen bloques más grandes en verano, así que ahí el costo es aproximado. Si el cliente pone lo que pagó, se usa ese dato.</li>
+        <li><b>Producción por panel:</b> watts del panel × horas de sol pico de la ciudad × eficiencia × 61 días.</li>
+        <li><b>Paneles recomendados:</b> los necesarios para cubrir el consumo promedio y dejar unos 50 kWh por bimestre, que es lo que conviene seguir pagando con medición neta.</li>
+        <li><b>Ahorro a 25 años:</b> considera que la luz sube cada año y que el panel produce un poco menos cada año.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="wrap foot">Recibo Claro da estimaciones para orientarte, no es una cotización oficial ni un recibo de CFE. Los precios de energía son aproximados y los ajusta el instalador.</footer>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var money = new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",maximumFractionDigits:0});
+var num0 = new Intl.NumberFormat("es-MX",{maximumFractionDigits:0});
+var num1 = new Intl.NumberFormat("es-MX",{maximumFractionDigits:1});
+function M(x){ return money.format(isFinite(x)?x:0); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+/* ---------- configuración ---------- */
+var DEF = {nombre:"",tel:"",marcaPanel:"",marcaInv:"",vigencia:15,garPanel:25,garInv:10,garObra:2,anticipo:50,logo:"",panelW:550,precioPanel:12500,costoFijo:8000,pr:80,area:2.6,
+           b:1.10,i:1.34,e:3.92,dacE:6.85,dacF:135,iva:16,aumento:5,degr:0.5};
+var cfg = Object.assign({},DEF);
+try{ var saved = JSON.parse(localStorage.getItem("rc_cfg")||"null"); if(saved) cfg = Object.assign(cfg,saved); }catch(e){}
+function saveCfg(){ try{ localStorage.setItem("rc_cfg",JSON.stringify(cfg)); $("cfgMsg").textContent="Guardado"; }catch(e){ $("cfgMsg").textContent="No se pudo guardar en este navegador"; } }
+
+/* límite DAC: kWh promedio mensual */
+var LIM = {"1":250,"1A":300,"1B":400,"1C":850,"1D":1000,"1E":2000,"1F":2500,"DAC":250};
+/* horas de sol pico aproximadas */
+var CIUDADES = [["Morelia",5.6],["Uruapan",5.5],["Zamora",5.6],["Lázaro Cárdenas",5.7],["CDMX",5.3],["Guadalajara",5.8],["León",5.8],["Querétaro",5.7],["Puebla",5.4],["Monterrey",5.1],["Hermosillo",6.3],["Mexicali",6.2],["Chihuahua",6.1],["Mérida",5.3],["Tijuana",5.6],["Veracruz",4.9],["Otra",5.4]];
+
+var APARATOS = {
+  ms1inv:{n:"Minisplit 1 ton inverter",w:900,h:6,tip:"Ponlo en 24–25 °C. Cada grado más frío sube el consumo cerca de 7%."},
+  ms1:{n:"Minisplit 1 ton convencional",w:1300,h:6,tip:"Un minisplit inverter gasta hasta 40% menos. Limpia los filtros cada mes."},
+  ms2:{n:"Minisplit 2 ton",w:2200,h:6,tip:"Cierra puertas y ventanas y usa cortinas. Es tu aparato más pesado."},
+  refri:{n:"Refrigerador moderno",w:150,h:10,tip:"Despégalo 10 cm de la pared y revisa que el empaque cierre bien."},
+  refriv:{n:"Refrigerador de más de 10 años",w:300,h:12,tip:"Uno nuevo puede gastar la mitad. Se paga solo en pocos años."},
+  congel:{n:"Congelador",w:200,h:10,tip:"Mantenlo lleno y descongélalo si tiene más de 5 mm de hielo."},
+  bomba:{n:"Bomba de agua 1/2 HP",w:375,h:1,tip:"Revisa que no haya fugas: una bomba que prende sola sube mucho el recibo."},
+  lav:{n:"Lavadora",w:500,h:1,tip:"Lava con carga completa y en agua fría."},
+  sec:{n:"Secadora eléctrica",w:3000,h:0.5,tip:"Tender la ropa al sol es gratis. La secadora es de lo que más consume."},
+  regadera:{n:"Regadera / calentador eléctrico",w:5500,h:0.4,tip:"Un calentador solar de agua elimina este gasto."},
+  plancha:{n:"Plancha",w:1200,h:0.3,tip:"Plancha toda la ropa de una vez."},
+  micro:{n:"Microondas",w:1200,h:0.3,tip:"Consume poco por el poco tiempo de uso."},
+  horno:{n:"Horno eléctrico",w:1500,h:0.5,tip:"Usa el microondas para recalentar."},
+  tv:{n:"Pantalla LED",w:100,h:5,tip:"Apágala por completo en la noche."},
+  pc:{n:"PC gamer",w:450,h:4,tip:"Suspende la PC cuando no la uses."},
+  lap:{n:"Laptop",w:60,h:6,tip:"Gasta muy poco."},
+  vent:{n:"Ventilador",w:70,h:8,tip:"Barato de usar. Es buena alternativa al minisplit."},
+  foco:{n:"Foco incandescente",w:60,h:5,tip:"Cámbialo por LED de 9 W: misma luz con 85% menos consumo."},
+  led:{n:"Foco LED",w:9,h:5,tip:"Ya es la opción eficiente."},
+  router:{n:"Módem / router",w:10,h:24,tip:"Consumo bajo."},
+  cafe:{n:"Cafetera",w:900,h:0.3,tip:"No dejes la jarra calentando."},
+  otro:{n:"Otro aparato",w:100,h:1,tip:"Revisa los watts en la etiqueta del aparato."}
+};
+
+/* ---------- estado ---------- */
+var BIM = ["Bim 1","Bim 2","Bim 3","Bim 4","Bim 5","Bim 6"];
+var histDef = [420,480,610,650,540,460];
+var rows = [
+  {k:"ms1inv",w:900,q:1,h:3},{k:"refriv",w:300,q:1,h:8},{k:"bomba",w:375,q:1,h:1},
+  {k:"lav",w:500,q:1,h:0.7},{k:"tv",w:100,q:2,h:4},{k:"foco",w:60,q:4,h:4},{k:"router",w:10,q:1,h:24}
+];
+var panelOverride = null;
+var last = {}; // resultados compartidos entre pestañas
+
+/* ---------- construir formularios ---------- */
+CIUDADES.forEach(function(c){ var o=document.createElement("option"); o.value=c[1]; o.textContent=c[0]+" · "+c[1]+" h sol"; $("ciudad").appendChild(o); });
+$("ciudad").selectedIndex = 0;
+BIM.forEach(function(b,i){
+  var l=document.createElement("label"); l.textContent=b;
+  var inp=document.createElement("input"); inp.type="number"; inp.min="0"; inp.step="1"; inp.inputMode="numeric"; inp.id="h"+i; inp.value=histDef[i];
+  l.appendChild(inp); $("hist").appendChild(l);
+});
+Object.keys(APARATOS).forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=APARATOS[k].n; $("apNuevo").appendChild(o); });
+
+var CFG_KEYS = ["nombre","tel","marcaPanel","marcaInv","vigencia","garPanel","garInv","garObra","anticipo","panelW","precioPanel","costoFijo","pr","area","b","i","e","dacE","dacF","iva","aumento","degr"];
+function renderLogo(){
+  $("logoBox").innerHTML = cfg.logo ? '<img alt="Logo actual" src="'+cfg.logo+'"><button type="button" class="ghost" id="logoDel">Quitar logo</button>' : '<span class="hint">Sin logo</span>';
+  var d=$("logoDel"); if(d) d.addEventListener("click",function(){ cfg.logo=""; saveCfg(); renderLogo(); calcCotizacion(); });
+}
+function fillCfg(){ CFG_KEYS.forEach(function(k){ $("c_"+k).value = cfg[k]; }); renderLogo(); }
+fillCfg();
+CFG_KEYS.forEach(function(k){
+  $("c_"+k).addEventListener("input",function(ev){
+    var v = ev.target.value;
+    cfg[k] = (typeof DEF[k]==="string") ? v : (v===""?DEF[k]:Number(v));
+    saveCfg(); recalc();
+  });
+});
+/* logo: se reduce a 320 px de ancho para que quepa en el navegador */
+$("c_logo").addEventListener("change",function(ev){
+  var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var s=Math.min(1,320/img.width), cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      cfg.logo=cv.toDataURL("image/png"); saveCfg(); renderLogo(); calcCotizacion();
+    };
+    img.onerror=function(){ $("cfgMsg").textContent="Esa imagen no se pudo leer. Prueba con PNG o JPG."; };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+$("cfgReset").addEventListener("click",function(){ cfg=Object.assign({},DEF); fillCfg(); saveCfg(); $("cfgMsg").textContent="Valores restaurados"; recalc(); });
+
+/* ---------- cálculo de tarifas ---------- */
+function iva(){ return 1+cfg.iva/100; }
+function billNormal(kwh){ // bimestral, bloques de tarifa 1
+  kwh=Math.max(kwh,0);
+  var b=Math.min(kwh,150), i=Math.min(Math.max(kwh-150,0),130), e=Math.max(kwh-280,0);
+  return (b*cfg.b + i*cfg.i + e*cfg.e)*iva();
+}
+function billDAC(kwh){ return (cfg.dacF*2 + Math.max(kwh,0)*cfg.dacE)*iva(); }
+
+function readHist(){
+  var h=[]; for(var i=0;i<6;i++){ var v=Number($("h"+i).value); h.push(isFinite(v)&&v>0?v:0); } return h;
+}
+
+/* ---------- 1 recibo ---------- */
+function calcRecibo(){
+  var tarifa=$("tarifa").value, h=readHist(), valid=h.filter(function(x){return x>0;});
+  var lim=LIM[tarifa], sum=valid.reduce(function(a,b){return a+b;},0);
+  var avgMes = valid.length ? (sum/valid.length)/2 : 0;
+  var avgBim = avgMes*2;
+  var lastK = valid.length ? valid[valid.length-1] : 0;
+  var enDAC = tarifa==="DAC" || avgMes>=lim;
+  var ratio = lim ? avgMes/lim : 0;
+  var pago = Number($("pago").value)||0;
+  var estNormal = billNormal(lastK), estDAC = billDAC(lastK);
+  var estActual = enDAC ? estDAC : estNormal;
+  var actual = pago>0 ? pago : estActual;
+  var avgBill = enDAC ? billDAC(avgBim) : billNormal(avgBim);
+  if(pago>0 && lastK>0 && avgBim>0) avgBill = pago/lastK*avgBim; // usa el precio real del cliente
+  Object.assign(last, {tarifa:tarifa,h:h,lim:lim,avgMes:avgMes,avgBim:avgBim,lastK:lastK,enDAC:enDAC,ratio:ratio,actual:actual,avgBill:avgBill,precioK: lastK? actual/lastK : cfg.b*iva()});
+
+  var cls, pill, big, txt;
+  if(!valid.length){ cls="warn"; pill="Faltan datos"; big="Escribe tu consumo de los últimos bimestres"; txt="Lo encuentras en la tabla de consumo histórico de tu recibo."; }
+  else if(enDAC){ cls="bad"; pill="Estás en DAC";
+    big="Pagas unos "+M(estDAC-estNormal)+" de más cada bimestre";
+    txt="Tu promedio es de "+num0.format(avgMes)+" kWh al mes y el límite de tu tarifa es "+lim+". Con ese consumo pagarías "+M(estNormal)+" en tarifa normal, pero en DAC te sale en unos "+M(estDAC)+". Para salir tienes que bajar tu promedio de 12 meses de "+lim+" kWh al mes.";
+  } else if(ratio>=0.8){ cls="warn"; pill="Cerca de DAC";
+    big="Te faltan "+num0.format(lim-avgMes)+" kWh al mes para caer en DAC";
+    txt="Si cruzas el límite, este mismo consumo te costaría unos "+M(estDAC)+" en lugar de "+M(estNormal)+". Revisa la pestaña de aparatos para ver qué bajar, sobre todo en temporada de calor.";
+  } else { cls="good"; pill="Tarifa normal";
+    big="Vas bien: usas el "+num0.format(ratio*100)+"% de tu límite";
+    txt="Tu promedio es de "+num0.format(avgMes)+" kWh al mes y el límite de DAC en tu tarifa es "+lim+". Aun así, con paneles podrías bajar tu recibo casi al mínimo.";
+  }
+
+  var maxV=Math.max.apply(null,h.concat([lim*2]))*1.12||1;
+  var bars=h.map(function(v,i){
+    var pct=v/maxV*100; return '<div class="bar"><em>'+(v?num0.format(v):"–")+'</em><i class="'+(v>lim*2?"over":"")+'" style="height:'+pct.toFixed(1)+'%"></i><small>'+BIM[i]+'</small></div>';
+  }).join("");
+  var limPct=(lim*2)/maxV*100;
+  var compare = pago>0 ? '<div class="stat"><span>Estimado para tu consumo</span><b>'+M(estActual)+'</b></div>' : '';
+
+  $("outRecibo").innerHTML =
+    '<div class="verdict '+cls+'"><span class="pill">'+pill+'</span><strong class="big">'+big+'</strong><p>'+txt+'</p></div>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>Promedio mensual</span><b>'+num0.format(avgMes)+' kWh</b></div>'+
+      '<div class="stat"><span>Límite DAC (tarifa '+(tarifa==="DAC"?"1":tarifa)+')</span><b>'+lim+' kWh</b></div>'+
+      '<div class="stat"><span>'+(pago>0?"Pagaste":"Recibo estimado")+'</span><b>'+M(actual)+'</b></div>'+compare+
+      '<div class="stat"><span>Precio real por kWh</span><b>'+(lastK?"$"+(actual/lastK).toFixed(2):"–")+'</b></div>'+
+    '</div>'+
+    '<div class="card"><h3>Tu consumo por bimestre</h3>'+
+      '<div class="chart">'+bars+'<div class="limit" style="bottom:calc(26px + '+(limPct*(190-26)/190).toFixed(1)+'% * 190 / 164)"><span>Límite DAC '+num0.format(lim*2)+' kWh/bim</span></div></div>'+
+      '<p class="hint">Las barras rojas pasan el límite de DAC de ese bimestre. CFE se fija en el promedio de 12 meses, no en un solo recibo.</p>'+
+    '</div>';
+  // posicionar la línea con precisión en píxeles
+  var ch=$("outRecibo").querySelector(".chart"), ln=$("outRecibo").querySelector(".limit");
+  if(ch&&ln){ var inner=ch.clientHeight-26; ln.style.bottom=(26+inner*limPct/100)+"px"; }
+}
+
+/* ---------- 2 aparatos ---------- */
+function renderRows(){
+  $("apRows").innerHTML = rows.map(function(r,i){
+    return '<tr><td><label class="sr" style="font-size:14px;color:var(--fg)">'+esc(APARATOS[r.k].n)+'</label></td>'+
+      '<td class="r"><input aria-label="Watts" id="w'+i+'" type="number" min="0" value="'+r.w+'" style="width:84px"></td>'+
+      '<td class="r"><input aria-label="Cantidad" id="q'+i+'" type="number" min="0" value="'+r.q+'" style="width:60px"></td>'+
+      '<td class="r"><input aria-label="Horas al día" id="t'+i+'" type="number" min="0" max="24" step="0.5" value="'+r.h+'" style="width:68px"></td>'+
+      '<td><button type="button" class="x" aria-label="Quitar" data-del="'+i+'">×</button></td></tr>';
+  }).join("");
+  rows.forEach(function(r,i){
+    ["w","q","t"].forEach(function(p){ $(p+i).addEventListener("input",function(ev){ var v=Number(ev.target.value)||0; if(p==="w")r.w=v; else if(p==="q")r.q=v; else r.h=v; calcAparatos(); }); });
+  });
+  Array.prototype.forEach.call($("apRows").querySelectorAll("[data-del]"),function(b){
+    b.addEventListener("click",function(){ rows.splice(Number(b.getAttribute("data-del")),1); renderRows(); calcAparatos(); });
+  });
+}
+$("apAdd").addEventListener("click",function(){ var k=$("apNuevo").value, a=APARATOS[k]; rows.push({k:k,w:a.w,q:1,h:a.h}); renderRows(); calcAparatos(); });
+
+function calcAparatos(){
+  var precio = last.precioK || cfg.b*iva();
+  var items = rows.map(function(r){ var kwh=r.w*r.q*r.h*61/1000; return {r:r,kwh:kwh,cost:kwh*precio}; })
+                  .filter(function(x){return x.kwh>0;}).sort(function(a,b){return b.kwh-a.kwh;});
+  var tot = items.reduce(function(a,b){return a+b.kwh;},0);
+  if(!items.length){ $("outAparatos").innerHTML='<div class="verdict warn"><span class="pill">Sin aparatos</span><strong class="big">Agrega tus aparatos para ver cuál gasta más</strong></div>'; return; }
+  var top=items[0], maxk=top.kwh;
+  var cover = last.lastK ? tot/last.lastK*100 : 0;
+  var coverTxt = last.lastK ? (cover<80 ? "Tus aparatos explican el "+num0.format(cover)+"% de tu último recibo. Falta algo: revisa si hay aparatos que no anotaste o una fuga de corriente."
+                   : cover>125 ? "Tus aparatos suman más que tu recibo ("+num0.format(cover)+"%). Quizá las horas de uso son menos de las que pusiste."
+                   : "Tus aparatos explican el "+num0.format(cover)+"% de tu último recibo, así que el cálculo cuadra.") : "";
+  var bars = items.map(function(x,i){
+    return '<div class="hb"><span class="name">'+esc(APARATOS[x.r.k].n)+(x.r.q>1?" ×"+x.r.q:"")+'</span><div class="track"><div class="fill'+(i===0?" top":"")+'" style="width:'+(x.kwh/maxk*100).toFixed(1)+'%"></div></div><span class="num">'+M(x.cost)+'</span></div>';
+  }).join("");
+  var seen={}, tips=items.slice(0,4).filter(function(x){ if(seen[x.r.k])return false; seen[x.r.k]=1; return true; })
+     .map(function(x){ return '<li><b>'+esc(APARATOS[x.r.k].n)+':</b> '+esc(APARATOS[x.r.k].tip)+'</li>'; }).join("");
+  $("outAparatos").innerHTML =
+    '<div class="verdict bad"><span class="pill">El que más gasta</span><strong class="big">'+esc(APARATOS[top.r.k].n)+': '+M(top.cost)+' por bimestre</strong><p>Es el '+num0.format(top.kwh/tot*100)+'% del consumo de tus aparatos ('+num0.format(top.kwh)+' kWh por bimestre).</p></div>'+
+    '<div class="stats"><div class="stat"><span>Consumo de tus aparatos</span><b>'+num0.format(tot)+' kWh/bim</b></div>'+
+      '<div class="stat"><span>Costo estimado</span><b>'+M(tot*precio)+'</b></div>'+
+      '<div class="stat"><span>Precio usado por kWh</span><b>$'+precio.toFixed(2)+'</b></div></div>'+
+    '<div class="card"><h3>Costo por bimestre de cada aparato</h3><div class="hbars">'+bars+'</div>'+(coverTxt?'<p class="hint">'+coverTxt+'</p>':'')+'</div>'+
+    '<div class="card"><h3>Cómo ahorrar</h3><ul class="tips">'+tips+'</ul></div>';
+}
+
+/* ---------- 3 paneles ---------- */
+function calcPaneles(){
+  var hsp=Number($("ciudad").value)||5.4;
+  var prod = cfg.panelW/1000*hsp*(cfg.pr/100)*61; // kWh por panel por bimestre
+  var avgBim=last.avgBim||0;
+  var rec = prod>0 ? Math.max(1,Math.ceil(Math.max(avgBim-50,0)/prod)) : 1;
+  var n = panelOverride || rec;
+  if(document.activeElement!==$("nPaneles")) $("nPaneles").value=n;
+  var gen = n*prod;
+  var resto = Math.max(avgBim-gen,25);
+  var antes = last.avgBill||0;
+  var despues = billNormal(resto);
+  var ahorroBim = Math.max(antes-despues,0);
+  var costo = n*cfg.precioPanel + cfg.costoFijo;
+  var anual = ahorroBim*6;
+  var retorno = anual>0 ? costo/anual : Infinity;
+  var total25=0; for(var y=0;y<25;y++){ total25 += anual*Math.pow(1+cfg.aumento/100,y)*Math.pow(1-cfg.degr/100,y); }
+  var co2 = gen*6*0.438/1000;
+  last.costo=costo; last.ahorroBim=ahorroBim; last.despues=despues; last.n=n; last.antes=antes;
+  last.retorno=retorno; last.total25=total25; last.gen=gen; last.co2=co2;
+
+  var cls = retorno<=5?"good":retorno<=9?"warn":"bad";
+  var big = isFinite(retorno) ? "Se paga solo en "+num1.format(retorno)+" años" : "Con este consumo no hay ahorro que recuperar";
+  $("outPaneles").innerHTML =
+    '<div class="verdict '+cls+'"><span class="pill">'+n+' paneles de '+cfg.panelW+' W</span><strong class="big">'+big+'</strong>'+
+      '<p>Tu recibo pasaría de unos '+M(antes)+' a '+M(despues)+' por bimestre. En 25 años ahorrarías alrededor de '+M(total25-costo)+' ya descontando lo que cuesta el sistema.</p></div>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>Costo del sistema</span><b>'+M(costo)+'</b></div>'+
+      '<div class="stat"><span>Ahorro por bimestre</span><b>'+M(ahorroBim)+'</b></div>'+
+      '<div class="stat"><span>Ahorro por año</span><b>'+M(anual)+'</b></div>'+
+      '<div class="stat"><span>Ahorro en 25 años</span><b>'+M(total25)+'</b></div>'+
+    '</div>'+
+    '<div class="card"><h3>Detalle técnico</h3><div class="stats">'+
+      '<div class="stat"><span>Potencia instalada</span><b>'+num1.format(n*cfg.panelW/1000)+' kWp</b></div>'+
+      '<div class="stat"><span>Genera por bimestre</span><b>'+num0.format(gen)+' kWh</b></div>'+
+      '<div class="stat"><span>Tu consumo promedio</span><b>'+num0.format(avgBim)+' kWh</b></div>'+
+      '<div class="stat"><span>Espacio en techo</span><b>'+num0.format(n*cfg.area)+' m²</b></div>'+
+      '<div class="stat"><span>CO₂ evitado al año</span><b>'+num1.format(co2)+' t</b></div>'+
+      '<div class="stat"><span>Recomendados</span><b>'+rec+' paneles</b></div>'+
+    '</div><p class="hint">Con medición neta (contrato de interconexión con CFE) lo que generas de más en el día se descuenta de lo que usas en la noche. Se dejan unos 50 kWh por bimestre sin cubrir porque CFE cobra un mínimo de todas formas.'+(last.enDAC?' Al bajar tu promedio también sales de DAC con el tiempo.':'')+'</p></div>';
+  var c=[]; if(cfg.nombre) c.push('<b>'+esc(cfg.nombre)+'</b>'); if(cfg.tel) c.push('Tel. <span class="num" style="user-select:all">'+esc(cfg.tel)+'</span>');
+  $("contacto").innerHTML = c.length ? "Cotiza con "+c.join(" · ") : "El instalador puede poner sus datos de contacto en la pestaña Instalador.";
+}
+$("nPaneles").addEventListener("input",function(e){ var v=parseInt(e.target.value,10); panelOverride = v>0?v:null; calcPaneles(); calcCredito(); });
+$("usarRec").addEventListener("click",function(){ panelOverride=null; $("nPaneles").blur(); calcPaneles(); calcCredito(); });
+
+/* ---------- 4 crédito ---------- */
+function calcCredito(){
+  var costo=last.costo||0, eng=Math.min(Math.max(Number($("enganche").value)||0,0),100)/100;
+  var n=Number($("plazo").value), tasa=Math.max(Number($("tasa").value)||0,0)/100/12;
+  var P=costo*(1-eng);
+  var pago = tasa>0 ? P*tasa/(1-Math.pow(1+tasa,-n)) : P/n;
+  var intereses = pago*n-P;
+  var hoyMes=(last.antes||0)/2, despMes=(last.despues||0)/2;
+  var conCredito = pago+despMes;
+  var dif = hoyMes-conCredito;
+  var cls = dif>=0?"good":dif>-hoyMes*0.3?"warn":"bad";
+  var big = dif>=0 ? "Pagas "+M(dif)+" menos al mes desde el primer mes" : "Pagas "+M(-dif)+" más al mes mientras dura el crédito";
+  var txt = dif>=0 ? "La mensualidad más tu nuevo recibo cuesta menos que lo que hoy pagas de luz. Al terminar el crédito te queda casi todo el ahorro."
+                   : "Durante "+n+" meses tu gasto sube un poco. Al terminar de pagar, te ahorras unos "+M(hoyMes-despMes)+" cada mes. Prueba con más plazo o más enganche.";
+  $("outCredito").innerHTML =
+    '<div class="verdict '+cls+'"><span class="pill">'+n+' meses</span><strong class="big">'+big+'</strong><p>'+txt+'</p></div>'+
+    '<div class="stats">'+
+      '<div class="stat"><span>Enganche</span><b>'+M(costo*eng)+'</b></div>'+
+      '<div class="stat"><span>Mensualidad</span><b>'+M(pago)+'</b></div>'+
+      '<div class="stat"><span>Intereses totales</span><b>'+M(intereses)+'</b></div>'+
+      '<div class="stat"><span>Costo total</span><b>'+M(costo*eng+pago*n)+'</b></div>'+
+    '</div>'+
+    '<div class="card"><h3>Gasto al mes</h3><div class="hbars">'+
+      hb("Hoy (solo luz)",hoyMes,Math.max(hoyMes,conCredito),true)+
+      hb("Con crédito (mensualidad + luz)",conCredito,Math.max(hoyMes,conCredito),false)+
+      hb("Ya pagados los paneles",despMes,Math.max(hoyMes,conCredito),false)+
+    '</div><p class="hint">Recibo de luz dividido entre 2 para compararlo por mes. No incluye aumentos futuros de la luz, que harían el ahorro mayor.</p></div>';
+  function hb(name,v,max,top){ return '<div class="hb"><span class="name">'+name+'</span><div class="track"><div class="fill'+(top?" top":"")+'" style="width:'+(max?v/max*100:0).toFixed(1)+'%"></div></div><span class="num">'+M(v)+'</span></div>'; }
+}
+["enganche","plazo","tasa"].forEach(function(id){ $(id).addEventListener("input",calcCredito); });
+
+/* ---------- 5 cotización ---------- */
+var hoy=new Date();
+var folio="RC-"+hoy.getFullYear()+String(hoy.getMonth()+1).padStart(2,"0")+String(hoy.getDate()).padStart(2,"0")+"-"+String(Math.floor(Math.random()*900)+100);
+var fechaF=new Intl.DateTimeFormat("es-MX",{day:"numeric",month:"long",year:"numeric"});
+function quoteData(){
+  var n=last.n||0, desc=Math.max(Number($("q_desc").value)||0,0);
+  var items=[
+    {d:"Sistema solar por panel: módulo de "+cfg.panelW+" W"+(cfg.marcaPanel?" "+cfg.marcaPanel:"")+", "+(cfg.marcaInv?"inversor "+cfg.marcaInv:"inversor o microinversor")+", estructura de montaje y mano de obra",q:n,u:cfg.precioPanel},
+    {d:"Ingeniería, trámite de interconexión con CFE, cableado, protecciones y puesta en marcha",q:1,u:cfg.costoFijo}
+  ];
+  var total=items.reduce(function(a,b){return a+b.q*b.u;},0)-desc;
+  total=Math.max(total,0);
+  var sub=total/iva(), ivaM=total-sub;
+  var vence=new Date(hoy.getTime()+cfg.vigencia*864e5);
+  return {n:n,items:items,desc:desc,total:total,sub:sub,ivaM:ivaM,vence:vence};
+}
+function calcCotizacion(){
+  var q=quoteData();
+  var cliente=$("q_cliente").value.trim(), ctel=$("q_tel").value.trim(), dir=$("q_dir").value.trim(), notas=$("q_notas").value.trim();
+  var biz=cfg.nombre||"Nombre del instalador";
+  var rows=q.items.map(function(it){ return '<tr><td>'+esc(it.d)+'</td><td class="r num">'+it.q+'</td><td class="r num">'+M(it.u)+'</td><td class="r num">'+M(it.q*it.u)+'</td></tr>'; }).join("");
+  var ret = isFinite(last.retorno) ? num1.format(last.retorno)+" años" : "–";
+  $("quoteDoc").innerHTML =
+    '<div class="qhead"><div class="qbiz">'+(cfg.logo?'<img alt="" src="'+cfg.logo+'">':'')+'<div><b>'+esc(biz)+'</b>'+(cfg.tel?'<span class="muted">Tel. '+esc(cfg.tel)+'</span>':'<span class="muted">Agrega tus datos en la pestaña Instalador</span>')+'</div></div>'+
+      '<div class="qmeta"><b>COTIZACIÓN</b>Folio '+folio+'<br>'+fechaF.format(hoy)+'<br>Vigente hasta el '+fechaF.format(q.vence)+'</div></div>'+
+    '<div class="qgrid">'+
+      '<div><h4>Cliente</h4><p><b>'+esc(cliente||"Nombre del cliente")+'</b></p>'+(ctel?'<p class="muted">Tel. '+esc(ctel)+'</p>':'')+(dir?'<p class="muted">'+esc(dir)+'</p>':'')+'</div>'+
+      '<div><h4>Sistema propuesto</h4><p><b>'+q.n+' paneles · '+num1.format(q.n*cfg.panelW/1000)+' kWp</b></p><p class="muted">Genera unos '+num0.format(last.gen||0)+' kWh por bimestre · ocupa '+num0.format(q.n*cfg.area)+' m² de techo</p></div>'+
+      '<div><h4>Consumo actual</h4><p><b>'+num0.format(last.avgBim||0)+' kWh por bimestre</b></p><p class="muted">Tarifa '+esc(last.tarifa||"1")+(last.enDAC?' · actualmente en DAC':'')+'</p></div>'+
+    '</div>'+
+    '<div class="tablebox"><table><thead><tr><th>Concepto</th><th class="r">Cant.</th><th class="r">Precio unit.</th><th class="r">Importe</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<table class="tot" style="max-width:340px;align-self:flex-end"><tbody>'+
+      (q.desc?'<tr><td>Descuento</td><td class="r num">−'+M(q.desc)+'</td></tr>':'')+
+      '<tr><td>Subtotal</td><td class="r num">'+M(q.sub)+'</td></tr>'+
+      '<tr><td>IVA '+cfg.iva+'%</td><td class="r num">'+M(q.ivaM)+'</td></tr>'+
+      '<tr class="grand"><td>Total</td><td class="r">'+M(q.total)+'</td></tr>'+
+    '</tbody></table>'+
+    '<div><h4>Tu ahorro estimado</h4><div class="qsave">'+
+      '<div><span>Recibo hoy</span><b>'+M(last.antes||0)+'/bim</b></div>'+
+      '<div><span>Recibo con paneles</span><b>'+M(last.despues||0)+'/bim</b></div>'+
+      '<div><span>Ahorro al año</span><b>'+M((last.ahorroBim||0)*6)+'</b></div>'+
+      '<div><span>Recuperas tu inversión en</span><b>'+ret+'</b></div>'+
+    '</div></div>'+
+    '<div class="qgrid">'+
+      '<div><h4>Garantías</h4><ul><li>Paneles: '+cfg.garPanel+' años de producción</li><li>Inversor: '+cfg.garInv+' años</li><li>Instalación: '+cfg.garObra+' años</li></ul></div>'+
+      '<div><h4>Condiciones</h4><ul><li>Anticipo de '+cfg.anticipo+'% ('+M(q.total*cfg.anticipo/100)+') para iniciar y el resto al terminar.</li><li>Precios en pesos mexicanos con IVA incluido.</li><li>El ahorro es una estimación basada en el consumo histórico y puede variar.</li><li>No incluye obra civil ni reforzamiento de techo si se requiere.</li>'+(notas?'<li>'+esc(notas)+'</li>':'')+'</ul></div>'+
+    '</div>'+
+    '<div class="firma"><div>'+esc(biz)+'</div><div>Acepto: '+esc(cliente||"Cliente")+'</div></div>';
+}
+$("q_copy").addEventListener("click",function(){
+  var q=quoteData(), cli=$("q_cliente").value.trim()||"Cliente";
+  var t="COTIZACIÓN "+folio+" — "+(cfg.nombre||"")+(cfg.tel?" · Tel. "+cfg.tel:"")+"\n"+
+    "Fecha: "+fechaF.format(hoy)+" · Vigente hasta: "+fechaF.format(q.vence)+"\nCliente: "+cli+"\n\n"+
+    "Sistema: "+q.n+" paneles de "+cfg.panelW+" W ("+num1.format(q.n*cfg.panelW/1000)+" kWp)\n"+
+    q.items.map(function(it){return "- "+it.d+": "+it.q+" × "+M(it.u)+" = "+M(it.q*it.u);}).join("\n")+"\n"+
+    (q.desc?"Descuento: −"+M(q.desc)+"\n":"")+
+    "Subtotal: "+M(q.sub)+" · IVA: "+M(q.ivaM)+"\nTOTAL: "+M(q.total)+"\n\n"+
+    "Recibo hoy: "+M(last.antes||0)+"/bim → con paneles: "+M(last.despues||0)+"/bim\n"+
+    "Recuperas la inversión en "+(isFinite(last.retorno)?num1.format(last.retorno)+" años":"–")+"\n"+
+    "Garantías: paneles "+cfg.garPanel+" años, inversor "+cfg.garInv+" años, instalación "+cfg.garObra+" años.";
+  var ok=function(){ $("q_msg").textContent="Copiada. Pégala en WhatsApp o en un correo."; };
+  try{ navigator.clipboard.writeText(t).then(ok,function(){ $("q_msg").textContent="Tu navegador no dejó copiar. Selecciona la hoja y cópiala a mano."; }); }
+  catch(e){ $("q_msg").textContent="Tu navegador no dejó copiar. Selecciona la hoja y cópiala a mano."; }
+});
+["q_cliente","q_tel","q_dir","q_desc","q_notas"].forEach(function(id){ $(id).addEventListener("input",calcCotizacion); });
+
+/* ---------- clientes ---------- */
+var ESTATUS=[["nuevo","Nuevo","var(--sun)"],["contactado","Contactado","var(--sun-ink)"],["visitado","Visitado","var(--warn)"],["cotizado","Cotizado","var(--warn)"],["instalado","Instalado","var(--good)"],["perdido","Perdido","var(--muted)"]];
+var ST={}; ESTATUS.forEach(function(s){ ST[s[0]]={n:s[1],c:s[2]}; });
+var store={mode:"loading",list:[],db:null};
+var filtro="todos", armDel=null;
+
+function setMode(txt){ $("cl_mode").textContent=txt; }
+function localRead(){ try{ return JSON.parse(localStorage.getItem("rc_clientes")||"{}")||{}; }catch(e){ return {}; } }
+function localWrite(o){ try{ localStorage.setItem("rc_clientes",JSON.stringify(o)); return true; }catch(e){ return false; } }
+function localRefresh(){ var o=localRead(); store.list=Object.keys(o).map(function(k){ return Object.assign({id:k},o[k]); }); renderClientes(); }
+
+function useLocal(msg){ store.mode="local"; setMode(msg); localRefresh(); }
+
+(async function initStore(){
+  var cl = window.claude;
+  if(!cl || typeof cl.use!=="function"){ useLocal("Modo local: los clientes se guardan solo en este navegador."); return; }
+  var db=null, user=null;
+  try{ db=await cl.use("db"); user=await cl.use("user"); }catch(e){}
+  if(!db){ useLocal("Modo local: los clientes se guardan solo en este navegador."); return; }
+  var canEdit=null; try{ canEdit = user ? await user.canEdit() : null; }catch(e){}
+  if(canEdit===false){ store.mode="none"; setMode("Solo el instalador puede ver la lista de clientes."); renderClientes(); return; }
+  store.mode="db"; store.db=db;
+  setMode("Cargando clientes…");
+  var timer=setTimeout(function(){ setMode("No se pudo conectar todavía con la base de datos. La lista puede estar incompleta."); },10000);
+  db.collection("clientes").onSnapshot(function(snap){
+    if(!snap.metadata.fromCache){ clearTimeout(timer); setMode("Guardado en línea. Lo ven tú y quien tenga permiso de editor."); }
+    store.list=snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
+    renderClientes();
+  },function(err){ clearTimeout(timer); setMode("La lista de clientes no está disponible ahora ("+err.code+")."); });
+})();
+
+async function saveCliente(doc){
+  if(store.mode==="db"){
+    try{ await store.db.collection("clientes").add(doc); return true; }
+    catch(e){ $("q_msg").textContent = e&&e.code==="quota_exceeded" ? "Ya no caben más clientes. Borra algunos que estén perdidos." : "No tienes permiso para guardar clientes en esta página."; return false; }
+  }
+  if(store.mode==="local"){ var o=localRead(), id="c"+Date.now().toString(36); o[id]=doc; if(!localWrite(o)){ $("q_msg").textContent="Este navegador no deja guardar."; return false; } localRefresh(); return true; }
+  $("q_msg").textContent="Solo el instalador puede guardar clientes."; return false;
+}
+async function patchCliente(id,patch){
+  patch.actualizado=new Date().toISOString();
+  if(store.mode==="db"){ try{ await store.db.doc("clientes/"+id).update(patch); }catch(e){ setMode("No se pudo guardar el cambio."); } return; }
+  var o=localRead(); if(o[id]){ Object.assign(o[id],patch); localWrite(o); localRefresh(); }
+}
+async function delCliente(id){
+  if(store.mode==="db"){ try{ await store.db.doc("clientes/"+id).delete(); }catch(e){ setMode("No se pudo borrar."); } return; }
+  var o=localRead(); delete o[id]; localWrite(o); localRefresh();
+}
+
+$("q_save").addEventListener("click",async function(){
+  var nombre=$("q_cliente").value.trim();
+  if(!nombre){ $("q_msg").textContent="Escribe el nombre del cliente para guardarlo."; $("q_cliente").focus(); return; }
+  var q=quoteData(), now=new Date().toISOString();
+  var doc={nombre:nombre,tel:$("q_tel").value.trim(),dir:$("q_dir").value.trim(),notas:$("q_notas").value.trim(),
+    estatus:"cotizado",folio:folio,tarifa:last.tarifa||"1",ciudad:$("ciudad").selectedIndex,hist:readHist(),pago:Number($("pago").value)||0,
+    avgBim:Math.round(last.avgBim||0),enDAC:!!last.enDAC,n:q.n,total:Math.round(q.total),desc:q.desc,
+    ahorroBim:Math.round(last.ahorroBim||0),retorno:isFinite(last.retorno)?Math.round(last.retorno*10)/10:null,creado:now,actualizado:now};
+  $("q_save").disabled=true;
+  var ok=await saveCliente(doc);
+  $("q_save").disabled=false;
+  if(ok) $("q_msg").textContent="Cliente guardado. Lo ves en la pestaña Clientes.";
+});
+
+function cargarCliente(c){
+  $("tarifa").value=c.tarifa||"1";
+  if(typeof c.ciudad==="number") $("ciudad").selectedIndex=c.ciudad;
+  (c.hist||[]).forEach(function(v,i){ if($("h"+i)) $("h"+i).value=v||""; });
+  $("pago").value=c.pago||"";
+  $("q_cliente").value=c.nombre||""; $("q_tel").value=c.tel||""; $("q_dir").value=c.dir||""; $("q_notas").value=c.notas||""; $("q_desc").value=c.desc||0;
+  panelOverride=c.n||null;
+  recalc(); location.hash="cotizacion";
+}
+
+function fdate(iso){ try{ return new Intl.DateTimeFormat("es-MX",{day:"numeric",month:"short"}).format(new Date(iso)); }catch(e){ return ""; } }
+
+function renderClientes(){
+  var all=store.list;
+  var counts={todos:all.length}; ESTATUS.forEach(function(s){ counts[s[0]]=0; });
+  all.forEach(function(c){ if(counts[c.estatus]!=null) counts[c.estatus]++; });
+  $("cl_pipe").innerHTML=[["todos","Todos"]].concat(ESTATUS).map(function(s){
+    return '<button type="button" data-f="'+s[0]+'" aria-pressed="'+(filtro===s[0])+'"><span>'+s[1]+'</span><b>'+counts[s[0]]+'</b></button>';
+  }).join("");
+  Array.prototype.forEach.call($("cl_pipe").querySelectorAll("button"),function(b){ b.addEventListener("click",function(){ filtro=b.getAttribute("data-f"); renderClientes(); }); });
+
+  var abiertos=all.filter(function(c){ return c.estatus!=="instalado"&&c.estatus!=="perdido"; });
+  var sumA=abiertos.reduce(function(a,c){return a+(c.total||0);},0);
+  var inst=all.filter(function(c){return c.estatus==="instalado";});
+  var sumI=inst.reduce(function(a,c){return a+(c.total||0);},0);
+  var cerr=inst.length+counts.perdido;
+  $("cl_stats").innerHTML=
+    '<div class="stat"><span>En proceso</span><b>'+M(sumA)+'</b></div>'+
+    '<div class="stat"><span>Vendido</span><b>'+M(sumI)+'</b></div>'+
+    '<div class="stat"><span>Paneles vendidos</span><b>'+inst.reduce(function(a,c){return a+(c.n||0);},0)+'</b></div>'+
+    '<div class="stat"><span>Cierre</span><b>'+(cerr?num0.format(inst.length/cerr*100)+'%':'–')+'</b></div>';
+
+  var q=$("cl_q").value.trim().toLowerCase(), sort=$("cl_sort").value;
+  var vis=all.filter(function(c){
+    if(filtro!=="todos"&&c.estatus!==filtro) return false;
+    if(!q) return true;
+    return [c.nombre,c.tel,c.dir,c.notas].join(" ").toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){
+    if(sort==="total") return (b.total||0)-(a.total||0);
+    if(sort==="dac" && !!b.enDAC!==!!a.enDAC) return b.enDAC?1:-1;
+    return String(b.creado||"").localeCompare(String(a.creado||""));
+  });
+
+  if(store.mode==="none"){ $("cl_list").innerHTML='<div class="empty">Esta lista solo la ve el instalador.</div>'; return; }
+  if(!all.length){ $("cl_list").innerHTML='<div class="empty">'+(store.mode==="loading"?"Cargando…":"Todavía no tienes clientes guardados. Haz una cotización y presiona <b>Guardar en mis clientes</b>.")+'</div>'; return; }
+  if(!vis.length){ $("cl_list").innerHTML='<div class="empty">Ningún cliente coincide con el filtro.</div>'; return; }
+
+  $("cl_list").innerHTML=vis.map(function(c){
+    var st=ST[c.estatus]||ST.nuevo, id=esc(c.id);
+    var opts=ESTATUS.map(function(s){ return '<option value="'+s[0]+'"'+(s[0]===c.estatus?' selected':'')+'>'+s[1]+'</option>'; }).join("");
+    return '<article class="cl" style="--st:'+st.c+'">'+
+      '<div class="who"><b>'+esc(c.nombre||"Sin nombre")+'</b> '+(c.enDAC?'<span class="tag">DAC</span>':'')+
+        '<p>'+(c.tel?'<span class="num" style="user-select:all">'+esc(c.tel)+'</span> · ':'')+esc(c.dir||"Sin domicilio")+'</p>'+
+        '<p>'+num0.format(c.avgBim||0)+' kWh/bim · '+(c.n||0)+' paneles · ahorra '+M(c.ahorroBim||0)+'/bim · '+esc(c.folio||"")+' · '+fdate(c.creado)+'</p>'+
+        (c.notas?'<p>'+esc(c.notas)+'</p>':'')+'</div>'+
+      '<div class="fig">'+M(c.total||0)+'<small>'+(c.retorno!=null?'retorno '+num1.format(c.retorno)+' años':'')+'</small></div>'+
+      '<div class="acts"><label class="hint" style="flex-direction:row;align-items:center;gap:6px">Estatus <select data-st="'+id+'" aria-label="Estatus de '+esc(c.nombre||"cliente")+'">'+opts+'</select></label>'+
+        '<button type="button" data-load="'+id+'">Abrir cotización</button>'+
+        '<button type="button" class="'+(armDel===c.id?'danger':'ghost')+'" data-del="'+id+'">'+(armDel===c.id?'Sí, borrar':'Borrar')+'</button>'+
+        (armDel===c.id?'<button type="button" class="ghost" data-cancel="1">Cancelar</button>':'')+'</div>'+
+    '</article>';
+  }).join("");
+  var byId={}; all.forEach(function(c){ byId[c.id]=c; });
+  Array.prototype.forEach.call($("cl_list").querySelectorAll("[data-st]"),function(s){ s.addEventListener("change",function(){ patchCliente(s.getAttribute("data-st"),{estatus:s.value}); }); });
+  Array.prototype.forEach.call($("cl_list").querySelectorAll("[data-load]"),function(b){ b.addEventListener("click",function(){ cargarCliente(byId[b.getAttribute("data-load")]); }); });
+  Array.prototype.forEach.call($("cl_list").querySelectorAll("[data-del]"),function(b){ b.addEventListener("click",function(){
+    var id=b.getAttribute("data-del"); if(armDel===id){ armDel=null; delCliente(id); } else { armDel=id; renderClientes(); }
+  }); });
+  var cc=$("cl_list").querySelector("[data-cancel]"); if(cc) cc.addEventListener("click",function(){ armDel=null; renderClientes(); });
+}
+$("cl_q").addEventListener("input",renderClientes);
+$("cl_sort").addEventListener("input",renderClientes);
+
+/* ---------- general ---------- */
+function recalc(){ calcRecibo(); calcAparatos(); calcPaneles(); calcCredito(); calcCotizacion(); }
+["tarifa","ciudad","pago","h0","h1","h2","h3","h4","h5"].forEach(function(id){ $(id).addEventListener("input",recalc); });
+
+var VIEWS=["recibo","aparatos","paneles","credito","cotizacion","clientes","instalador"];
+function show(){
+  var v=location.hash.replace("#",""); if(VIEWS.indexOf(v)<0) v="recibo";
+  Array.prototype.forEach.call(document.querySelectorAll("section[data-view]"),function(s){ s.hidden = s.getAttribute("data-view")!==v; });
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs a"),function(a){ if(a.getAttribute("href")==="#"+v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if(v==="recibo") calcRecibo();
+}
+window.addEventListener("hashchange",show);
+renderRows(); recalc(); show();
+})();
+</script>
