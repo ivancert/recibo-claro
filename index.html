@@ -45,8 +45,14 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.6vw,52px);l
 .hs.bad b{color:#FF9B85} .hs.warn b{color:#FFC861} .hs.good b{color:#7EE0AA}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb, var(--bg) 88%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:10px;align-items:center}
-.tabs::-webkit-scrollbar{display:none}
+.tabsbar{display:flex;align-items:center;gap:6px}
+.tabs{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding-block:10px 8px;align-items:center;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.tabs::-webkit-scrollbar{height:6px}
+.tabs::-webkit-scrollbar-track{background:transparent}
+.tabs::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:99px}
+.tabarrow{flex:none;width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--fg);box-shadow:0 2px 8px -4px rgba(0,0,0,.3)}
+.tabarrow.off{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.tabs{scroll-behavior:auto}}
 .tabs a{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-radius:99px;border:1px solid transparent}
 .tabs a.inst{padding-left:14px}
 .tabs a:hover{background:var(--surface);border-color:var(--line);color:var(--fg)}
@@ -240,7 +246,9 @@ button.primary{box-shadow:0 6px 16px -8px var(--sun)}
   </div>
 </header>
 
-<nav aria-label="Secciones"><div class="wrap tabs" id="tabs">
+<nav aria-label="Secciones"><div class="wrap tabsbar">
+<button type="button" class="tabarrow" id="tabL" aria-label="Ver pestañas anteriores" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="tabs" id="tabs">
   <a href="#recibo"><span class="step">1</span>Mi recibo</a>
   <a href="#aparatos"><span class="step">2</span>Mis aparatos</a>
   <a href="#paneles"><span class="step">3</span>Paneles solares</a>
@@ -251,6 +259,8 @@ button.primary{box-shadow:0 6px 16px -8px var(--sun)}
   <a href="#clientes" class="inst" hidden>Clientes</a>
   <a href="#perfil" class="inst" hidden>Mi perfil</a>
   <a href="#instalador" class="inst" hidden>Precios</a>
+</div>
+<button type="button" class="tabarrow" id="tabR" aria-label="Ver más pestañas" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div></nav>
 
 <main class="wrap">
@@ -1133,8 +1143,27 @@ function show(){
   var v=location.hash.replace("#",""); if(VIEWS.indexOf(v)<0) v="recibo";
   if(!modoInst && INST_VIEWS.indexOf(v)>=0) v="recibo";  Array.prototype.forEach.call(document.querySelectorAll("section[data-view]"),function(s){ s.hidden = s.getAttribute("data-view")!==v; });
   Array.prototype.forEach.call(document.querySelectorAll("#tabs a"),function(a){ if(a.getAttribute("href")==="#"+v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if(typeof updArrows==="function" && tabsEl){ centerActive(); updArrows(); }
   if(v==="recibo") calcRecibo();
 }
+/* flechas y barra de las pestañas */
+var tabsEl=$("tabs");
+function updArrows(){
+  var over = tabsEl.scrollWidth > tabsEl.clientWidth + 2;
+  $("tabL").hidden = $("tabR").hidden = !over;
+  $("tabL").classList.toggle("off", tabsEl.scrollLeft <= 2);
+  $("tabR").classList.toggle("off", tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 2);
+}
+function centerActive(){
+  var a=tabsEl.querySelector('a[aria-current="page"]'); if(!a) return;
+  var left=a.offsetLeft - tabsEl.offsetLeft, right=left + a.offsetWidth;
+  if(left < tabsEl.scrollLeft || right > tabsEl.scrollLeft + tabsEl.clientWidth)
+    tabsEl.scrollLeft = left - (tabsEl.clientWidth - a.offsetWidth)/2;
+}
+$("tabL").addEventListener("click",function(){ tabsEl.scrollBy({left:-tabsEl.clientWidth*0.7}); });
+$("tabR").addEventListener("click",function(){ tabsEl.scrollBy({left:tabsEl.clientWidth*0.7}); });
+tabsEl.addEventListener("scroll",updArrows,{passive:true});
+window.addEventListener("resize",function(){ updArrows(); centerActive(); });
 window.addEventListener("hashchange",show);
 renderRows(); recalc(); setInst(modoInst,false);
 })();
