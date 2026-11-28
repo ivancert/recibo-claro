@@ -23,7 +23,9 @@
   --sun:#F2A93B; --sun-ink:#F5BC62; --sun-soft:#2E2416;
   --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{padding-block:28px 8px}
 .brand{display:flex;align-items:center;gap:12px}
