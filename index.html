@@ -126,6 +126,9 @@ ul.tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
   #quoteDoc,#quoteDoc *{visibility:visible}
   #quoteDoc{position:absolute;left:0;top:0;width:100%;border:none;box-shadow:none;padding:0}
 }
+.instbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.instbar form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.instbar button{padding:6px 12px;font-size:13px}
 /* botón WhatsApp */
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--good);color:var(--surface);text-decoration:none;font-weight:600;font-size:16px;border-radius:8px;padding:14px 18px;text-align:center}
 .wa:hover{filter:brightness(1.07)}
@@ -169,9 +172,9 @@ ul.tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
   <a href="#aparatos">2 · Mis aparatos</a>
   <a href="#paneles">3 · Paneles solares</a>
   <a href="#credito">4 · Financiamiento</a>
-  <a href="#cotizacion">5 · Cotización</a>
-  <a href="#clientes">Clientes</a>
-  <a href="#instalador">Instalador</a>
+  <a href="#cotizacion" class="inst" hidden>5 · Cotización</a>
+  <a href="#clientes" class="inst" hidden>Clientes</a>
+  <a href="#instalador" class="inst" hidden>Instalador</a>
 </div></nav>
 
 <main class="wrap">
@@ -370,7 +373,20 @@ ul.tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 </section>
 
 </main>
-<footer class="wrap foot">Recibo Claro da estimaciones para orientarte, no es una cotización oficial ni un recibo de CFE. Los precios de energía son aproximados y los ajusta el instalador.</footer>
+<footer class="wrap foot">
+  <p style="margin:0 0 10px">Recibo Claro da estimaciones para orientarte, no es una cotización oficial ni un recibo de CFE. Los precios de energía son aproximados y los ajusta el instalador.</p>
+  <div class="instbar">
+    <button type="button" class="ghost" id="instOpen">Soy instalador</button>
+    <form id="instForm" hidden onsubmit="return false">
+      <label for="instPin" style="flex-direction:row;align-items:center;gap:8px">PIN
+        <input id="instPin" type="password" inputmode="numeric" autocomplete="off" style="width:110px">
+      </label>
+      <button type="submit" class="primary" id="instGo">Entrar</button>
+      <span id="instMsg" aria-live="polite"></span>
+    </form>
+    <button type="button" class="ghost" id="instExit" hidden>Salir del modo instalador</button>
+  </div>
+</footer>
 
 <script>
 (function(){
@@ -387,6 +403,9 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&am
    Mientras esté vacío, el botón se muestra solo si el instalador pone su teléfono en la pestaña Instalador. */
 var WA_NUMERO = "";
 var WA_NOMBRE = "";
+/* PIN para entrar al modo instalador en la página pública. Cámbialo antes de publicar.
+   Ojo: cualquiera que lea el código puede verlo; solo sirve para que los clientes no entren por error. */
+var PIN_INSTALADOR = "2026";
 var DEF = {nombre:WA_NOMBRE,tel:WA_NUMERO,marcaPanel:"",marcaInv:"",vigencia:15,garPanel:25,garInv:10,garObra:2,anticipo:50,logo:"",panelW:550,precioPanel:12500,costoFijo:8000,pr:80,area:2.6,
            b:1.10,i:1.34,e:3.92,dacE:6.85,dacF:135,iva:16,aumento:5,degr:0.5};
 var cfg = Object.assign({},DEF);
@@ -776,6 +795,7 @@ function useLocal(msg){ store.mode="local"; setMode(msg); localRefresh(); }
   try{ db=await cl.use("db"); user=await cl.use("user"); }catch(e){}
   if(!db){ useLocal("Modo local: los clientes se guardan solo en este navegador."); return; }
   var canEdit=null; try{ canEdit = user ? await user.canEdit() : null; }catch(e){}
+  if(canEdit===true) setInst(true,false);
   if(canEdit===false){ store.mode="none"; setMode("Solo el instalador puede ver la lista de clientes."); renderClientes(); return; }
   store.mode="db"; store.db=db;
   setMode("Cargando clientes…");
@@ -898,13 +918,30 @@ function recalc(){ calcRecibo(); calcAparatos(); calcPaneles(); calcCredito(); c
 ["tarifa","ciudad","pago","h0","h1","h2","h3","h4","h5"].forEach(function(id){ $(id).addEventListener("input",recalc); });
 
 var VIEWS=["recibo","aparatos","paneles","credito","cotizacion","clientes","instalador"];
+var INST_VIEWS=["cotizacion","clientes","instalador"];
+var modoInst=false;
+try{ modoInst = localStorage.getItem("rc_inst")==="1"; }catch(e){}
+function setInst(on,remember){
+  modoInst=on;
+  if(remember!==false){ try{ if(on) localStorage.setItem("rc_inst","1"); else localStorage.removeItem("rc_inst"); }catch(e){} }
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs a.inst"),function(a){ a.hidden=!on; });
+  $("instOpen").hidden=on; $("instForm").hidden=true; $("instExit").hidden=!on;
+  show();
+}
+$("instOpen").addEventListener("click",function(){ $("instOpen").hidden=true; $("instForm").hidden=false; $("instMsg").textContent=""; $("instPin").value=""; $("instPin").focus(); });
+$("instForm").addEventListener("submit",function(){
+  if($("instPin").value===PIN_INSTALADOR){ setInst(true); location.hash="clientes"; }
+  else { $("instMsg").textContent="PIN incorrecto"; $("instPin").select(); }
+});
+$("instExit").addEventListener("click",function(){ setInst(false); location.hash="recibo"; });
 function show(){
   var v=location.hash.replace("#",""); if(VIEWS.indexOf(v)<0) v="recibo";
+  if(!modoInst && INST_VIEWS.indexOf(v)>=0) v="recibo";
   Array.prototype.forEach.call(document.querySelectorAll("section[data-view]"),function(s){ s.hidden = s.getAttribute("data-view")!==v; });
   Array.prototype.forEach.call(document.querySelectorAll("#tabs a"),function(a){ if(a.getAttribute("href")==="#"+v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   if(v==="recibo") calcRecibo();
 }
 window.addEventListener("hashchange",show);
-renderRows(); recalc(); show();
+renderRows(); recalc(); setInst(modoInst,false);
 })();
 </script>
