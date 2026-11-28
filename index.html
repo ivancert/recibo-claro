@@ -195,8 +195,8 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
   <a href="#aparatos">2 · Mis aparatos</a>
   <a href="#paneles">3 · Paneles solares</a>
   <a href="#credito">4 · Financiamiento</a>
-  <a href="#contacto" id="tabContacto" hidden>Contacto</a>
-  <a href="#cotizacion" class="inst" hidden>5 · Cotización</a>
+  <a href="#contacto" id="tabContacto">5 · Contacto</a>
+  <a href="#cotizacion" class="inst" hidden>Cotización</a>
   <a href="#clientes" class="inst" hidden>Clientes</a>
   <a href="#perfil" class="inst" hidden>Mi perfil</a>
   <a href="#instalador" class="inst" hidden>Precios</a>
@@ -1029,8 +1029,7 @@ $("cl_sort").addEventListener("input",renderClientes);
 /* ---------- general ---------- */
 function renderWA(){
   var h=waHTML(); ["waRecibo","waPaneles"].forEach(function(id){ var el=$(id); if(el) el.innerHTML=h; });
-  $("contactoCard").innerHTML = h;
-  $("tabContacto").hidden = !h;
+  $("contactoCard").innerHTML = h || '<div class="wabox pending"><p class="hint">Muy pronto aquí estarán los datos del instalador para que le escribas.</p></div>';
   $("perfilPreview").innerHTML = h || '<div class="wabox pending"><p class="hint">Llena tu nombre y WhatsApp para ver tu tarjeta.</p></div>';
   $("perfilWa").textContent = waNumero() ? waMensaje() : "Pon tu WhatsApp para ver el mensaje que te mandarán los clientes.";
 }
@@ -1065,9 +1064,7 @@ $("instForm").addEventListener("submit",function(){
 $("instExit").addEventListener("click",function(){ setInst(false); location.hash="recibo"; });
 function show(){
   var v=location.hash.replace("#",""); if(VIEWS.indexOf(v)<0) v="recibo";
-  if(!modoInst && INST_VIEWS.indexOf(v)>=0) v="recibo";
-  if(v==="contacto" && $("tabContacto").hidden) v="recibo";
-  Array.prototype.forEach.call(document.querySelectorAll("section[data-view]"),function(s){ s.hidden = s.getAttribute("data-view")!==v; });
+  if(!modoInst && INST_VIEWS.indexOf(v)>=0) v="recibo";  Array.prototype.forEach.call(document.querySelectorAll("section[data-view]"),function(s){ s.hidden = s.getAttribute("data-view")!==v; });
   Array.prototype.forEach.call(document.querySelectorAll("#tabs a"),function(a){ if(a.getAttribute("href")==="#"+v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   if(v==="recibo") calcRecibo();
 }
