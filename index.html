@@ -10,6 +10,7 @@
   --bg:#F4F6F2; --surface:#FFFFFF; --line:#DCE2DA; --fg:#17201B; --muted:#5B6760;
   --sun:#E8930C; --sun-ink:#9A5A00; --sun-soft:#FDF0D9;
   --good:#1D7F4E; --good-soft:#E1F3E8; --warn:#A86200; --warn-soft:#FFF1D6; --bad:#B8381F; --bad-soft:#FBE4DE;
+  --hero-bg:#123524; --hero-fg:#F6F2E6; --hero-muted:#B5C8BB;
   --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --body:"Inter", "Segoe UI", system-ui, sans-serif;
   --mono:"JetBrains Mono", Consolas, monospace;
@@ -17,27 +18,55 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1411; --surface:#171E1A; --line:#2A342E; --fg:#E7EDE9; --muted:#9AA79F;
   --sun:#F2A93B; --sun-ink:#F5BC62; --sun-soft:#2E2416;
-  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; color-scheme:dark}}
+  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; --hero-bg:#0B2117; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1411; --surface:#171E1A; --line:#2A342E; --fg:#E7EDE9; --muted:#9AA79F;
   --sun:#F2A93B; --sun-ink:#F5BC62; --sun-soft:#2E2416;
-  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; color-scheme:dark}
+  --good:#52C48A; --good-soft:#15291E; --warn:#F0B44E; --warn-soft:#2D2412; --bad:#F2765E; --bad-soft:#331A15; --hero-bg:#0B2117; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{padding-block:28px 8px}
-.brand{display:flex;align-items:center;gap:12px}
+/* encabezado: banda oscura con resplandor de sol */
+.hero{background:radial-gradient(ellipse 60% 120% at 92% -10%, rgba(242,169,59,.55), rgba(242,169,59,0) 60%), radial-gradient(ellipse 40% 60% at 100% 0%, rgba(255,214,120,.35), rgba(255,214,120,0) 70%), var(--hero-bg);color:var(--hero-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:30px}
+.hero-in{display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
 .brand svg{flex:none}
-h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-.02em;text-wrap:balance}
-.lead{color:var(--muted);margin:6px 0 0;max-width:62ch}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
+.brandname{font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:-.01em}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.6vw,52px);line-height:1.04;margin:6px 0 0;letter-spacing:-.025em;text-wrap:balance;max-width:18ch}
+.lead{color:var(--muted);margin:0;max-width:62ch}
+.hero .lead{color:var(--hero-muted);font-size:16px}
+.hero-sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hero-sum:empty{display:none}
+.hs{display:flex;flex-direction:column;gap:1px;padding:9px 14px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);min-width:0}
+.hs span{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--hero-muted)}
+.hs b{font-family:var(--mono);font-weight:500;font-size:17px;font-variant-numeric:tabular-nums}
+.hs.bad b{color:#FF9B85} .hs.warn b{color:#FFC861} .hs.good b{color:#7EE0AA}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb, var(--bg) 88%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs a{padding:12px 14px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
-.tabs a[aria-current="page"]{color:var(--fg);border-color:var(--sun)}
-.tabs a:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:10px;align-items:center}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-radius:99px;border:1px solid transparent}
+.tabs a.inst{padding-left:14px}
+.tabs a:hover{background:var(--surface);border-color:var(--line);color:var(--fg)}
+.tabs a[aria-current="page"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tabs a:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12.5px;font-family:var(--mono);background:var(--line);color:var(--fg)}
+.tabs a[aria-current="page"] .step{background:var(--sun);color:#1B1300}
+.tabsep{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 4px 0 14px;margin-left:6px;border-left:1px solid var(--line);white-space:nowrap}
+.nextrow{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.next,.back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;border-radius:99px;padding:12px 20px}
+.next{background:var(--fg);color:var(--bg);margin-left:auto}
+.next span{transition:transform .2s}
+.next:hover span{transform:translateX(3px)}
+.back{color:var(--muted);border:1px solid var(--line)}
+.back:hover{color:var(--fg)}
+.next:focus-visible,.back:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  section[data-view]:not([hidden]){animation:rise .28s ease both}
+  @keyframes rise{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
 main{padding-block:24px 48px}
 section[data-view]{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
 @media (max-width:820px){section[data-view]{grid-template-columns:1fr}}
@@ -76,7 +105,7 @@ button.ghost{background:transparent}
 .bar em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:3px}
 .bar small{position:absolute;bottom:-22px;font-size:11.5px;color:var(--muted)}
 .limit{position:absolute;left:0;right:0;border-top:2px dashed var(--bad);pointer-events:none}
-.limit span{position:absolute;right:0;top:-20px;font-size:11.5px;color:var(--bad);font-weight:600;background:var(--surface);padding:0 4px}
+.limit span{position:absolute;left:0;top:-20px;font-size:11.5px;color:var(--bad);font-weight:600;background:var(--surface);padding:0 4px}
 /* aparatos */
 .tablebox{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -178,24 +207,46 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
 .tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
 .empty{border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
 .notice{font-size:13px;color:var(--muted);background:var(--sun-soft);border-radius:8px;padding:10px 12px;margin:0}
+/* acabado visual */
+main{padding-block:28px 56px}
+.panel,.card{border-radius:14px;box-shadow:0 1px 2px rgba(18,53,36,.05),0 10px 28px -18px rgba(18,53,36,.28)}
+.panel{padding:22px}
+input,select,textarea{border-radius:8px;padding:10px 12px}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--sun) 45%,var(--line))}
+.verdict{border-radius:14px;padding:22px 24px;gap:8px}
+.verdict strong.big{font-size:clamp(24px,3.6vw,34px)}
+.stats{border-radius:14px}
+.stat{padding:16px 18px}
+.stat span{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.stat b{font-size:22px}
+.bar i{border-radius:6px 6px 2px 2px;background:linear-gradient(to top,var(--sun),color-mix(in srgb,var(--sun) 50%,var(--surface)))}
+.bar i.over{background:linear-gradient(to top,var(--bad),color-mix(in srgb,var(--bad) 50%,var(--surface)))}
+.hb .track{height:16px;border-radius:99px}
+.hb .fill{border-radius:99px}
+button.primary{box-shadow:0 6px 16px -8px var(--sun)}
 @media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:no-preference){.bar i,.hb .fill{transition:height .25s ease,width .25s ease}}
 </style>
 
-<header class="wrap">
-  <div class="brand">
-    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></svg>
-    <h1>Recibo Claro</h1>
+<header class="hero">
+  <div class="wrap hero-in">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></svg>
+      <span class="brandname">Recibo Claro</span>
+    </div>
+    <h1>¿Estás pagando de más por tu luz?</h1>
+    <p class="lead">Mete los datos de tu recibo de CFE y en un minuto sabes si estás en tarifa DAC, qué aparato te sale caro y cuánto ahorrarías con paneles solares.</p>
+    <div class="hero-sum" id="heroSum" aria-live="polite"></div>
   </div>
-  <p class="lead">Mete los datos de tu recibo de luz y te decimos si estás pagando tarifa DAC, qué aparato te está saliendo caro y cuánto ahorrarías con paneles solares.</p>
 </header>
 
 <nav aria-label="Secciones"><div class="wrap tabs" id="tabs">
-  <a href="#recibo">1 · Mi recibo</a>
-  <a href="#aparatos">2 · Mis aparatos</a>
-  <a href="#paneles">3 · Paneles solares</a>
-  <a href="#credito">4 · Financiamiento</a>
-  <a href="#contacto" id="tabContacto">5 · Contacto</a>
+  <a href="#recibo"><span class="step">1</span>Mi recibo</a>
+  <a href="#aparatos"><span class="step">2</span>Mis aparatos</a>
+  <a href="#paneles"><span class="step">3</span>Paneles solares</a>
+  <a href="#credito"><span class="step">4</span>Financiamiento</a>
+  <a href="#contacto" id="tabContacto"><span class="step">5</span>Contacto</a>
+  <span class="tabsep inst" hidden>Instalador</span>
   <a href="#cotizacion" class="inst" hidden>Cotización</a>
   <a href="#clientes" class="inst" hidden>Clientes</a>
   <a href="#perfil" class="inst" hidden>Mi perfil</a>
@@ -229,6 +280,7 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
     <p class="hint">Datos de ejemplo cargados. Cámbialos por los tuyos.</p>
   </form>
   <div class="results" id="outRecibo"></div>
+  <div class="nextrow"><a class="next" href="#aparatos">Siguiente: ver qué aparato gasta más <span aria-hidden="true">→</span></a></div>
 </section>
 
 <!-- 2 APARATOS -->
@@ -248,6 +300,7 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
     </div>
   </div>
   <div class="results" id="outAparatos"></div>
+  <div class="nextrow"><a class="back" href="#recibo"><span aria-hidden="true">←</span> Mi recibo</a><a class="next" href="#paneles">Siguiente: cuánto ahorro con paneles <span aria-hidden="true">→</span></a></div>
 </section>
 
 <!-- 3 PANELES -->
@@ -263,6 +316,7 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
     <p class="contact" id="contacto"></p>
   </div>
   <div class="results" id="outPaneles"></div>
+  <div class="nextrow"><a class="back" href="#aparatos"><span aria-hidden="true">←</span> Mis aparatos</a><a class="next" href="#credito">Siguiente: pagarlo a meses <span aria-hidden="true">→</span></a></div>
 </section>
 
 <!-- 4 CREDITO -->
@@ -284,6 +338,7 @@ pre.wamsg{margin:0;white-space:pre-wrap;font-family:var(--body);font-size:14px;b
     <p class="hint">Pregunta la tasa real a tu banco o financiera. Las tarjetas de crédito suelen cobrar más de 40%.</p>
   </div>
   <div class="results" id="outCredito"></div>
+  <div class="nextrow"><a class="back" href="#paneles"><span aria-hidden="true">←</span> Paneles solares</a><a class="next" href="#contacto">Siguiente: contactar al instalador <span aria-hidden="true">→</span></a></div>
 </section>
 
 <!-- CONTACTO (público) -->
@@ -645,6 +700,18 @@ function waHTML(){
     '<p class="hint">Se abre WhatsApp con tus resultados ya escritos'+(cfg.nombre?' para '+esc(cfg.nombre):'')+'. Solo agrega tu nombre y envía.</p></div>';
 }
 
+/* ---------- resumen en el encabezado ---------- */
+function renderHero(){
+  if(!last.lastK){ $("heroSum").innerHTML=""; return; }
+  var st = last.enDAC ? ["bad","En DAC"] : last.ratio>=0.8 ? ["warn","Cerca de DAC"] : ["good","Tarifa normal"];
+  function hs(cls,label,val){ return '<div class="hs '+cls+'"><span>'+label+'</span><b>'+val+'</b></div>'; }
+  $("heroSum").innerHTML =
+    hs(st[0],"Tu tarifa",st[1]) +
+    hs("","Pagas hoy",M(last.antes||0)+"/bim") +
+    hs("good","Con paneles",M(last.despues||0)+"/bim") +
+    (isFinite(last.retorno) ? hs("","Se paga en",num1.format(last.retorno)+" años") : "");
+}
+
 /* ---------- 1 recibo ---------- */
 function calcRecibo(){
   var tarifa=$("tarifa").value, h=readHist(), valid=h.filter(function(x){return x>0;});
@@ -787,7 +854,7 @@ function calcPaneles(){
   var c=[]; if(cfg.nombre) c.push('<b>'+esc(cfg.nombre)+'</b>'); if(cfg.tel) c.push('Tel. <span class="num" style="user-select:all">'+esc(cfg.tel)+'</span>');
   $("contacto").innerHTML = c.length ? "Cotiza con "+c.join(" · ") : (modoInst ? "Pon tus datos de contacto en la pestaña Instalador para que salgan aquí." : "");
   $("contacto").hidden = !$("contacto").innerHTML;
-  renderWA();
+  renderWA(); renderHero();
 }
 $("nPaneles").addEventListener("input",function(e){ var v=parseInt(e.target.value,10); panelOverride = v>0?v:null; calcPaneles(); calcCredito(); });
 $("usarRec").addEventListener("click",function(){ panelOverride=null; $("nPaneles").blur(); calcPaneles(); calcCredito(); });
@@ -1051,7 +1118,7 @@ try{ modoInst = localStorage.getItem("rc_inst")==="1"; }catch(e){}
 function setInst(on,remember){
   modoInst=on;
   if(remember!==false){ try{ if(on) localStorage.setItem("rc_inst","1"); else localStorage.removeItem("rc_inst"); }catch(e){} }
-  Array.prototype.forEach.call(document.querySelectorAll("#tabs a.inst"),function(a){ a.hidden=!on; });
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs .inst"),function(a){ a.hidden=!on; });
   $("instOpen").hidden=on; $("instForm").hidden=true; $("instExit").hidden=!on;
   calcPaneles(); renderWA();
   show();
